@@ -31,7 +31,11 @@ If you do not have Docker locally, use the linked hosted run as your execution r
 
 Example request: `{"hours_open":2,"followups":0,"service_interrupted":false}`
 
+
+
 **My test:** I ran the Day 1 test cell in Colab. It sends the example request above, and I got `200` with `normal`, score `0.004084`, and model `synthetic-lr-v1`. It also showed `422` for a wrong `followups`, and `503` from `/ready` when the model was missing. I also added a test: `followups` = `0.5` returns `422`. Now 8 tests pass.
+
+Day 2 test: I packaged the API in Docker and ran it with Compose in GitHub Actions ([run link](https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49251640247), commit `54187e7`). 13 tests passed. The smoke check inside the container returned `normal`, `high`, and `422` for an invalid request. The API runs on host port `127.0.0.1:8081` (container port `8000`), and the image title is `Maram Awlawiya`.
 
 ## Architecture and evidence
 

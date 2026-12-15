@@ -1,42 +1,54 @@
-# Awlawiya | ِAwlawiya API
-
+# Awlawiya | Ticket Priority API
 
 ## What this service does
-
-This API helps sort support tickets. It reads three values: how long the ticket is open (`hours_open`), how many follow-ups it has (`followups`), and if the service is down (`service_interrupted`). Then it says if the priority is `normal` or `high`. The data is not real, so it is only for practice.
-
-
+Awlawiya is a small API that suggests a priority (`normal` or `high`) for a synthetic support ticket.
+It receives 3 fields: `hours_open`, `followups`, and `service_interrupted`, and returns `priority`, `score`, and `model_version`.
+The score is not calibrated confidence, and the service never changes real tickets.
 
 ## How to reproduce
+1. Open the notebook: [notebooks/Awlawiya.ipynb](notebooks/Awlawiya.ipynb)
+2. Run all cells in Colab. The tests, Ruff, and mypy should pass.
+3. Save the notebook to GitHub on the workshop branch. GitHub Actions builds the project from the notebook, runs the tests, and starts it with Docker Compose.
 
-1. Open [your notebook after merge](PASTE_NOTEBOOK_LINK) to see the three checkpoints.
-2. Open the [green Stage 3 Actions run](PASTE_RUN_LINK) and download/extract `awlawiya-stage-3`.
-3. From the extracted artifact directory, with Docker Compose available, run:
+## API
+| Method | Path | Result |
+|---|---|---|
+| GET | `/health` | 200 `{"status": "alive"}` |
+| GET | `/ready` | 200 when the model is loaded, 503 when not |
+| POST | `/v1/predict` | 200 with the prediction, 422 for invalid input, 503 if the model is not ready |
 
-```sh
-docker compose up --build --wait api
-docker compose run --rm --no-deps smoke
-docker compose down -v
-```
+## Day 1: API and tests
+- I added a test: `followups = 0.5` is rejected with 422.
+- Result: 8 tests passed.
+- Example: `200 {"priority": "normal", "score": 0.004084, "model_version": "synthetic-lr-v1"}`
 
-If you do not have Docker locally, use the linked hosted run as your execution record.
+## Day 2: Docker and Compose
+- Run: https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49251640247 (commit `54187e7`)
+- 13 tests passed.
+- Smoke: PASS normal, PASS high, PASS invalid request = 422
+- Host port `127.0.0.1:8081` → container port `8000`
+- Image title label: `Maram Awlawiya`
 
-## API 
+## Day 3: Review and release
+- Pull request: https://github.com/Maram-Alsukayt/Awlawiya-Maram/pull/1
+- Red run (threshold changed to `>`, the boundary test failed): https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49494572294 (commit `65a7aba`)
+- Repair run (`>=` restored, all tests pass, review still pending): https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49496183915 (commit `55c00a1`)
+- Final green run after review: https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49504193227 (commit `6324ec3`)
+- Green run on main after merge: https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49507383084 (commit `1f46ba1`)
+- First release `v1.0.0` → `1f46ba1`: publishing was blocked with `error from registry: denied`: https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49511739730
+- I did not move the failed tag. New release `v1.0.1` → `1f46ba1`: https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49514374049
+- Image digest: `ghcr.io/maram-alsukayt/awlawiya-maram@sha256:e54dfa61ef75e9c14c9f51c2e030fc8eb4f84a643225b59f614cecf04675967a`
+- Temporary staging: HTTP PASS for readiness (`/ready` 200), normal, high, model version `synthetic-lr-v1`, and invalid request = 422
+- Release: https://github.com/Maram-Alsukayt/Awlawiya-Maram/releases/tag/v1.0.1
 
-| Method and route | Meaning |
-|---|---|
-| `GET /health` | The API process is running. |
-| `GET /ready` | The model is loaded; otherwise returns `503`. |
-| `POST /v1/predict` | Validate and score a ticket. Invalid input returns `422`. |
+## Architecture
+See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Example request: `{"hours_open":2,"followups":0,"service_interrupted":false}`
+## Limit
+The tests use synthetic tickets, so they do not prove the model is accurate on real tickets.
 
+## Training-program attribution
 
+This project was completed for the **Software Engineering Practices for AI Systems** program, delivered by **SDAIA Academy** as a three-day, on-site, 18-hour program. Session: **December 13–15, 2026**.
 
-**My test:** I ran the Day 1 test cell in Colab. It sends the example request above, and I got `200` with `normal`, score `0.004084`, and model `synthetic-lr-v1`. It also showed `422` for a wrong `followups`, and `503` from `/ready` when the model was missing. I also added a test: `followups` = `0.5` returns `422`. Now 8 tests pass.
-
-Day 2 test: I packaged the API in Docker and ran it with Compose in GitHub Actions ([run link](https://github.com/Maram-Alsukayt/Awlawiya-Maram/actions/runs/49251640247), commit `54187e7`). 13 tests passed. The smoke check inside the container returned `normal`, `high`, and `422` for an invalid request. The API runs on host port `127.0.0.1:8081` (container port `8000`), and the image title is `Maram Awlawiya`.
-
-## Architecture and evidence
-
-See [ARCHITECTURE.md](ARCHITECTURE.md). Add your reviewed PR, red regression run, repaired run, Compose verification run (Day 2 or Stage 3), tagged release, staging run, and exact image digest. In the Compose run, point to the HTTP smoke result, live host port, and image title. Identify the final commit SHA. [Write one design decision and one limitation. For example, fixed test examples do not measure model performance on unseen requests.]
+Training-program reference: [SDAIA Academy on GitHub](https://github.com/SDAIAAcademy).
